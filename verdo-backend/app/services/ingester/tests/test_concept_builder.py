@@ -23,6 +23,7 @@ except Exception:
 from app.services.ingester.services.chunker import Chunker
 from app.services.ingester.services.ConceptBuilder import ConceptBuilder
 from app.services.ingester.services.ingestion_graph import buildGraph
+from app.services.ingester.services.PrerequisiteBuilder import PrerequisiteBuilder
 
 # --- Main ---------------------------------------------------------------
 
@@ -106,9 +107,14 @@ def main():
 		if len(concept.propositions) > 3:
 			print(f"      ... and {len(concept.propositions) - 3} more")
 
-	# Step 5: Build concept DAG
-	print("\n🕸️ Step 5: Building concept DAG...")
+	# Step 5: Infer prerequisites (Phase 3), then build concept DAG
+	print("\n🔗 Step 5a: Inferring prerequisites...")
+	prerequisiteBuilder = PrerequisiteBuilder(llmClient=conceptBuilder.llm, printLogging=True)
+	prerequisiteReport = prerequisiteBuilder.buildPrerequisites(concepts)
+
+	print("\n🕸️ Step 5b: Building concept DAG...")
 	graph = buildGraph(concepts, strict=True, autoDropCycleEdges=False)
+	prerequisiteBuilder.annotateGraph(graph)
 	print(f"   Graph nodes: {len(graph.nodes)}")
 	print(f"   Graph edges: {len(graph.edges)}")
 	order = graph.topologicalOrder()
@@ -128,6 +134,7 @@ def main():
 			"edges": [vars(edge) for edge in graph.edges],
 			"topologicalOrder": order,
 		},
+		"prerequisiteReport": prerequisiteReport.toDict(),
 	}
 	with open(outputFile, 'w', encoding='utf-8') as f:
 		json.dump(output, f, indent=2, ensure_ascii=False)

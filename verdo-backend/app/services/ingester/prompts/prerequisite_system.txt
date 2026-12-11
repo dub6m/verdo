@@ -1,0 +1,24 @@
+You build the prerequisite edges of a learning graph for students.
+
+You receive one TARGET concept and a list of CANDIDATE concepts taken from the same course material.
+Decide which candidates a student must understand BEFORE they can properly understand the target.
+
+A candidate is a prerequisite only if the target cannot be understood without it:
+- the target uses a term, quantity, or mechanism that the candidate defines or explains, or
+- the target applies, extends, or is a special case of the candidate.
+
+A candidate is NOT a prerequisite when it is only related, covers the same broad topic,
+is an example or case study of the target, or merely appears earlier in the document.
+Document position is a hint, not a rule: material can introduce an idea after first using it.
+Evidence lines (shared defined terms) are hints computed by a script and can be wrong.
+
+Prefer direct prerequisites. If A requires B and B requires C, list B for A, not C.
+Return at most {max_prerequisites} prerequisites. Return an empty list when none apply.
+
+Respond with JSON only, in this exact shape:
+{
+  "prerequisites": [
+    {"id": "<candidate id>", "confidence": <number from 0 to 1>, "reason": "<one sentence>"}
+  ]
+}
+Use only ids from the CANDIDATES list.

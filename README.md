@@ -6,7 +6,7 @@ Verdo turns course documents (PDF/PPTX) into a structured learning graph pipelin
 2. Decompose content into atomic propositions.
 3. Build concept nodes from propositions.
 4. Apply quality guardrails (dedupe, assignment checks, semantic split, overlap reduction).
-5. Build a concept DAG scaffold (`requires` edges currently optional/empty until prerequisite stage is wired).
+5. Infer prerequisite (`requires`) edges between concepts and build the concept DAG (Phase 3).
 
 This repo currently prioritizes **node quality** first, then dependency edges, then performance tuning.
 
@@ -15,7 +15,7 @@ This repo currently prioritizes **node quality** first, then dependency edges, t
 - Proposition quality pipeline is active and measured with a hybrid QA script.
 - Concept building has deterministic post-LLM guardrails.
 - Semantic split pass is active for oversized concepts.
-- Prerequisite extraction / concept edges are not fully implemented yet.
+- Prerequisite extraction (Phase 3) is implemented in `PrerequisiteBuilder.py`; prompt tuning on real runs is next.
 
 ## Repository Layout
 
@@ -30,11 +30,14 @@ verdo-backend/
       LLM.py             # Parallel LLM client wrapper
       chunker.py         # Elements -> propositions
       ConceptBuilder.py  # Propositions -> concepts (+ quality guardrails)
+      PrerequisiteBuilder.py  # Concepts -> prerequisite edges (Phase 3)
       ingestion_graph.py # Concept graph builder
     tests/
       test_pdf.py
       test_pptx.py
       test_concept_builder.py
+      test_prerequisites.py            # Phase 3 on an existing concepts file
+      test_prerequisite_builder_unit.py  # pytest, no API key needed
       proposition_quality_report.py
   out/                   # Generated artifacts (json/dot reports)
   mental_notes.md        # Product/architecture decisions and target behavior
@@ -100,6 +103,16 @@ Main outputs:
 - `out/Module7_concepts_v2.json`
 - `out/Module7_concept_graph.dot`
 
+### 4. Prerequisites only (reuses an existing concepts file)
+
+```powershell
+python app/services/ingester/tests/test_prerequisites.py --input out/Module7_concepts_v2.json
+```
+
+Writes `out/Module7_concepts_v3.json` (concepts with `prerequisites`, graph, learning order and a `prerequisiteReport`) and `out/Module7_concept_graph_v3.dot`.
+
+Add `--dry-run` to print each concept's defined terms and candidate shortlist without calling the API. Unit tests: `python -m pytest app/services/ingester/tests/test_prerequisite_builder_unit.py`.
+
 ## Proposition Quality Evaluation
 
 ### Pre-concept quality (recommended)
@@ -156,8 +169,14 @@ Optional LLM semantic judging is available with `--use-llm`.
 
 ### Graph
 
-- `services/ingestion_graph.py` currently builds concept graph nodes and validates DAG structure scaffolding.
-- Edge generation from prerequisites is intentionally deferred until prerequisite extraction is finalized.
+- `services/PrerequisiteBuilder.py` (Phase 3):
+  - deterministic evidence: terms each concept defines ("A free rider is ...", acronyms like MEC) and which concepts use them
+  - per-concept candidate shortlist (evidence first, then nearest concepts, earlier preferred)
+  - one LLM judgment per concept, in parallel, restricted to its shortlist
+  - validation: unknown ids, self edges, low confidence (< 0.6) and over-cap picks are rejected and logged
+  - cycles broken by dropping the weakest edge (lowest confidence, then backward in document order)
+  - optional transitive reduction
+- `services/ingestion_graph.py` builds the DAG from `prerequisites`; `annotateGraph` copies confidence and reason onto edges.
 
 ## Quality-First Workflow
 
@@ -173,7 +192,7 @@ This order is intentional to avoid optimizing unstable behavior.
 
 ## Known Gaps
 
-- Prerequisite edge extraction is not finalized.
+- Prerequisite prompt has only been unit-tested with a fake LLM; it needs tuning against real runs.
 - Some runs can still produce outlier/recovered propositions.
 - Throughput is currently secondary to quality and can be slow on larger docs.
 

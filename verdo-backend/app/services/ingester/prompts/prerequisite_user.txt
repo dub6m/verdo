@@ -1,0 +1,10 @@
+TARGET
+ID: {target_id}
+Title: {target_title}
+Summary: {target_summary}
+Position in document: {target_position}
+Propositions:
+{target_propositions}
+
+CANDIDATES
+{candidates}
