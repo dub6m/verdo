@@ -35,3 +35,7 @@ CONCEPT_CREATION_SYSTEM_PROMPT = _load_prompt('concept_creation_system.txt')
 CONCEPT_CREATION_USER_PROMPT = _load_prompt('concept_creation_user.txt')
 CONCEPT_MERGE_SYSTEM_PROMPT = _load_prompt('concept_merge_system.txt')
 CONCEPT_MERGE_USER_PROMPT = _load_prompt('concept_merge_user.txt')
+
+# Prerequisite Prompts
+PREREQUISITE_SYSTEM_PROMPT = _load_prompt('prerequisite_system.txt')
+PREREQUISITE_USER_PROMPT = _load_prompt('prerequisite_user.txt')
